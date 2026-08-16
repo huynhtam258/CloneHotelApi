@@ -15,12 +15,12 @@ using HotelListing.API.Common.Models.Config;
 
 namespace HotelListing.API.Application.Services;
 
-public class UserService(
+public class UsersService(
     UserManager<ApplicationUser> userManager,
     HotelListingDbContext hotelListingDbContext,
     IOptions<JwtSettings> jwtOptions,
     IHttpContextAccessor httpContextAccessor
-    )
+    ): IUsersService
 {
     public async Task<Result<RegisteredUserDto>> RegisterAsync(RegisterUserDto registerUserDto)
     {
@@ -28,10 +28,11 @@ public class UserService(
         {
             Email = registerUserDto.Email,
             FirstName = registerUserDto.FirstName,
-            LastName = registerUserDto.LastName
+            LastName = registerUserDto.LastName,
+            UserName = registerUserDto.Email
         };
 
-        var result = await userManager.CreateAsync(user);
+        var result = await userManager.CreateAsync(user, registerUserDto.Password);
         if (!result.Succeeded) {
             var errors = result.Errors.Select(e => new Error(ErrorCodes.BadRequest, e.Description)).ToArray();
 
@@ -80,11 +81,21 @@ public class UserService(
         return Result<string>.Success(toten);
     }
 
+    public string UserId => httpContextAccessor?
+            .HttpContext?
+            .User
+            .FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+        ?? httpContextAccessor?
+            .HttpContext
+            .User?
+            .FindFirst(ClaimTypes.NameIdentifier)?.Value
+        ?? string.Empty;
+
     public async Task<string> GenerateToken(ApplicationUser user) {
         var claims = new List<Claim>
         {
             new (JwtRegisteredClaimNames.Sub, user.Id),
-            new (JwtRegisteredClaimNames.Email, user.Email),
+            new (JwtRegisteredClaimNames.Email, user.Email!),
             new (JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new (JwtRegisteredClaimNames.Name, user.FullName)
         };
