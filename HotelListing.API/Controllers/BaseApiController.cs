@@ -10,7 +10,7 @@ public class BaseApiController : ControllerBase
         => result.IsSuccess ? Ok(result.Value) : MapErrorsToResponse(result.Errors);
 
     protected ActionResult ToActionResult(Result result)
-        => result.IsSucces ? NoContent() : MapErrorsToResponse(result.Errors);
+        => result.IsSuccess ? NoContent() : MapErrorsToResponse(result.Errors);
     protected ActionResult MapErrorsToResponse(Error[] errors)
     {
         if (errors is null || errors.Length == 0) return Problem(
