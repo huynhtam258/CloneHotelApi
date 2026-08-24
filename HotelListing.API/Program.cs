@@ -1,4 +1,6 @@
 using HotelListing.API.Application.Contracts;
+
+using HotelListing.API.Application.MappingProfiles;
 using HotelListing.API.Application.Services;
 using HotelListing.API.Common.Models.Config;
 using HotelListing.API.Domain;
@@ -21,6 +23,7 @@ try
     {
         options.UseSqlServer(connectionString);
     }, poolSize: 128);
+    builder.Services.AddHttpContextAccessor();
 
     builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
         .AddRoles<IdentityRole>()
@@ -52,11 +55,14 @@ try
             ClockSkew = TimeSpan.Zero // Default is 5 minutes
         };
     });
-
     // services
+    builder.Services.AddScoped<ICountriesService, CountriesService>();
     builder.Services.AddScoped<IUsersService, UsersService>();
-    builder.Services.AddHttpContextAccessor();
 
+    builder.Services.AddProblemDetails();
+
+    builder.Services.AddAutoMapper(cfg => { }, typeof(CountryMappingProfile).Assembly);
+    
     builder.Services.Configure<JwtSettings>(
         builder.Configuration.GetSection("JwtSettings"));
 

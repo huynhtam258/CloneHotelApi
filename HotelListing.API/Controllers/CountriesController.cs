@@ -1,0 +1,25 @@
+﻿using Asp.Versioning;
+using HotelListing.API.Application.Contracts;
+using HotelListing.API.Application.DTOs.Country;
+using HotelListing.API.Common.Constants;
+using HotelListing.API.Common.Models.Filtering;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace HotelListing.API.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+//[ApiVersion("1.0")]
+//[EnableRateLimiting(RateLimitingConstants.FixedPolicy)]
+
+public class CountriesController(ICountriesService countriesService) : BaseApiController
+{
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<GetCountriesDto>>> GetCountries(
+        [FromQuery] CountryFilterParameters? filters)
+    {
+        var result = await countriesService.GetCountriesAsync(filters);
+        return ToActionResult(result);
+    }
+}
