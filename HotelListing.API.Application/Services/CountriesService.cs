@@ -1,13 +1,14 @@
 ﻿using AutoMapper;
+using AutoMapper.QueryableExtensions;
 using HotelListing.API.Application.Contracts;
-using HotelListing.API.Domain;
-using HotelListing.API.Common.Results;
 using HotelListing.API.Application.DTOs.Country;
+using HotelListing.API.Common.Constants;
 using HotelListing.API.Common.Models.Filtering;
 using HotelListing.API.Common.Models.Paging;
+using HotelListing.API.Common.Results;
+using HotelListing.API.Domain;
 using Microsoft.AspNetCore.JsonPatch;
 using Microsoft.EntityFrameworkCore;
-using AutoMapper.QueryableExtensions;
 
 
 namespace HotelListing.API.Application.Services;
@@ -32,15 +33,33 @@ public class CountriesService(HotelListingDbContext context, IMapper mapper): IC
 
         return Result<IEnumerable<GetCountriesDto>>.Success(countries);
     }
-    //Task<bool> ICountriesService.CountryExistsAsync(int id)
-    //{
-    //    throw new NotImplementedException();
-    //}
 
-    //Task<bool> ICountriesService.CountryExistsAsync(string name)
-    //{
-    //    throw new NotImplementedException();
-    //}
+    public async Task<Result<GetCountryDto>> GetCountryAsync(int id)
+    {
+        var country = await context.Countries
+            .AsNoTracking()
+            .Where(q => q.CountryId == id)
+            .ProjectTo<GetCountryDto>(mapper.ConfigurationProvider)
+            .FirstOrDefaultAsync();
+
+        return country is null
+            ? Result<GetCountryDto>.Failure(new Error(ErrorCodes.NotFound, $"Country '{id}' was not found."))
+            : Result<GetCountryDto>.Success(country);
+    }
+
+    public async Task<bool> CountryExistsAsync(int id)
+    {
+        return await context.Countries
+            .AsNoTracking()
+            .AnyAsync(e => e.CountryId == id);
+    }
+
+    public async Task<bool> CountryExistsAsync(string name)
+    {
+        return await context.Countries
+            .AsNoTracking()
+            .AnyAsync(e => e.Name == name);
+    }
 
     //Task<Result<GetCountryDto>> ICountriesService.CreateCountryAsync(CreateCountryDto createDto)
     //{

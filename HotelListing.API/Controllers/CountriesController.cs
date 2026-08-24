@@ -22,4 +22,11 @@ public class CountriesController(ICountriesService countriesService) : BaseApiCo
         var result = await countriesService.GetCountriesAsync(filters);
         return ToActionResult(result);
     }
+
+    [HttpGet("{id}")]
+    public async Task<ActionResult<GetCountryDto>> GetCountry(int id)
+    {
+        var result = await countriesService.GetCountryAsync(id);
+        return ToActionResult(result);
+    }
 }
