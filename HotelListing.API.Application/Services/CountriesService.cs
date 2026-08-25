@@ -61,38 +61,105 @@ public class CountriesService(HotelListingDbContext context, IMapper mapper): IC
             .AnyAsync(e => e.Name == name);
     }
 
-    //Task<Result<GetCountryDto>> ICountriesService.CreateCountryAsync(CreateCountryDto createDto)
-    //{
-    //    throw new NotImplementedException();
-    //}
+    public async Task<Result<GetCountryDto>> CreateCountryAsync(CreateCountryDto createDto)
+    {
+        try
+        {
+            var exists = await CountryExistsAsync(createDto.Name);
 
-    //Task<Result> ICountriesService.DeleteCountryAsync(int id)
-    //{
-    //    throw new NotImplementedException();
-    //}
+            if (exists)
+            {
+                return Result<GetCountryDto>.Failure(new Error(ErrorCodes.Conflict, $"Country with name '{createDto.Name}' already exists."));
+            }
 
-    //Task<Result<IEnumerable<GetCountriesDto>>> ICountriesService.GetCountriesAsync(CountryFilterParameters filters)
-    //{
-    //    throw new NotImplementedException();
-    //}
+            var country = mapper.Map<Country>(createDto);
+            context.Countries.Add(country);
+            await context.SaveChangesAsync();
 
-    //Task<Result<GetCountryHotelsDto>> ICountriesService.GetCountryAsync(int id)
-    //{
-    //    throw new NotImplementedException();
-    //}
+            var dto = mapper.Map<GetCountryDto>(country);
 
-    //Task<Result<GetCountryHotelsDto>> ICountriesService.GetCountryHotelsAsync(int id, PaginationParameters paginationParameters)
-    //{
-    //    throw new NotImplementedException();
-    //}
+            return Result<GetCountryDto>.Success(dto);
+        } catch
+        {
+            return Result<GetCountryDto>.Failure(new Error(ErrorCodes.Failure, "Any unexpected error occurred while creating the country."));
+        }
+    }
 
-    //Task<Result> ICountriesService.PatchCountryAsync(int id, JsonPatchDocument<UpdateCountryDto> updateDto)
-    //{
-    //    throw new NotImplementedException();
-    //}
+    public async Task<Result> DeleteCountryAsync(int id)
+    {
+        try
+        {
+            var country = await context.Countries.FindAsync(id);
+            if (country is null)
+            {
+                return Result.NotFound(new Error(ErrorCodes.NotFound, $"Country '{id}' was not found"));
+            }
 
-    //Task<Result> ICountriesService.UpdateCountryAsync(int id, UpdateCountryDto updateDto)
-    //{
-    //    throw new NotImplementedException();
-    //}
+            context.Countries.Remove(country);
+            await context.SaveChangesAsync();
+
+            return Result.Success();
+        } catch
+        {
+            return Result.Failure(new Error(ErrorCodes.Failure, "An unexpected error occurred while deleting the country."));
+        }
+    }
+
+
+    public async Task<Result> PatchCountryAsync(int id, JsonPatchDocument<UpdateCountryDto> patchDoc)
+    {
+        var country = await context.Countries.FindAsync(id);
+        if (country is null)
+        {
+            return Result.NotFound(new Error(ErrorCodes.NotFound, $"Country '{id}' was not found."));
+        }
+
+        var countryDto = mapper.Map<UpdateCountryDto>(country);
+        patchDoc.ApplyTo(countryDto);
+
+        if (countryDto.Id != id)
+        {
+            return Result.BadRequest(new Error(ErrorCodes.Validation, "Cannot modify the Id field."));
+        }
+
+        var normalizedName = countryDto.Name.ToLower().Trim();
+        var duplicateExists = await context.Countries
+                .AnyAsync(c => c.Name.ToLower().Trim() == normalizedName 
+                    && c.CountryId != id);
+
+        if (duplicateExists) {
+            return Result.Failure(new Error(ErrorCodes.Conflict,
+                $"Country with name '{countryDto.Name}' already exists."));
+        }
+
+        mapper.Map(countryDto, country);
+        context.Entry(country).State = EntityState.Modified;
+        await context.SaveChangesAsync();
+
+        return Result.Success();
+    }
+
+    public async Task<Result> UpdateCountryAsync(int id, UpdateCountryDto updateDto)
+    {
+        try
+        {
+            if (id != updateDto.Id)
+            {
+                return Result.BadRequest(new Error(ErrorCodes.Validation, "Id route value does not match payload Id."));
+            }
+
+            var country = await context.Countries.FindAsync(id);
+            if (country is null) {
+                return Result.NotFound(new Error(ErrorCodes.NotFound, $"Country '{id}' was not found."));
+            }
+
+            mapper.Map(updateDto, country);
+            await context.SaveChangesAsync();
+
+            return Result.Success();
+        } catch
+        {
+            return Result.Failure(new Error(ErrorCodes.Failure, "An unexpected error occurred while updating the country."));
+        }
+    }
 }

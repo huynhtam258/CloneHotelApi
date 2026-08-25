@@ -3,6 +3,7 @@ using HotelListing.API.Application.Contracts;
 using HotelListing.API.Application.DTOs.Country;
 using HotelListing.API.Common.Constants;
 using HotelListing.API.Common.Models.Filtering;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -28,5 +29,15 @@ public class CountriesController(ICountriesService countriesService) : BaseApiCo
     {
         var result = await countriesService.GetCountryAsync(id);
         return ToActionResult(result);
+    }
+
+    [HttpPost]
+    [Authorize(Roles = RoleNames.Administrator)]
+    public async Task<ActionResult<GetCountriesDto>> PostCountry(CreateCountryDto createDto) {
+        var result = await countriesService.CreateCountryAsync(createDto);
+
+        if (!result.IsSuccess) return MapErrorsToResponse(result.Errors);
+
+        return CreatedAtAction(nameof(GetCountry), new { id = result.Value!.Id }, result.Value);
     }
 }
