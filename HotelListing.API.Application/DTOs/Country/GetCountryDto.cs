@@ -1,4 +1,4 @@
-﻿using HotelListing.API.Application.DTOs.Hotels;
+﻿using HotelListing.API.Application.DTOs.Hotel;
 using HotelListing.API.Common.Models.Paging;
 using System;
 using System.Collections.Generic;

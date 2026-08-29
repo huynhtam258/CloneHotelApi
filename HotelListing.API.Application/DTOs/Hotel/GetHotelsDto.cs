@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace HotelListing.API.Application.DTOs.Hotels;
+namespace HotelListing.API.Application.DTOs.Hotel;
 
 public record GetHotelsDto(
     int Id,
