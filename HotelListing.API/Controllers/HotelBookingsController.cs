@@ -1,0 +1,64 @@
+﻿using HotelListing.API.Application.Contracts;
+using HotelListing.API.Application.DTOs.Booking;
+using HotelListing.API.Common.Models.Filtering;
+using HotelListing.API.Common.Models.Paging;
+using Microsoft.AspNetCore.Mvc;
+
+namespace HotelListing.API.Controllers;
+
+[Route("api/hotels/{hotelId:int}/bookings")]
+[ApiController]
+public class HotelBookingsController(IBookingService bookingService) : BaseApiController
+{
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<GetBookingDto>>> GetUserBookingForHotelAsync([FromRoute] int hotelId, [FromQuery] PaginationParameters paginationParameters, [FromQuery] BookingFilterParameters filters)
+    {
+        var result = await bookingService.GetUserBookingsForHotelAsync(hotelId, paginationParameters, filters);
+        return ToActionResult(result);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<GetBookingDto>> CreateBooking([FromRoute] int hotelId, [FromRoute] CreateBookingDto createBookingDto)
+    {
+        var result = await bookingService.CreateBookingAsync(createBookingDto);
+        return ToActionResult(result);
+    }
+
+    [HttpPut("{bookingId:int}")]
+    public async Task<ActionResult<GetBookingDto>> UpdateBooking(
+        [FromRoute] int hotelId,
+        [FromRoute] int bookingId,
+        [FromBody] UpdateBookingDto updateBookingDto)
+    {
+        var result = await bookingService.UpdateBookingAsync(hotelId, bookingId, updateBookingDto);
+        return ToActionResult(result);
+    }
+
+    [HttpPut("{bookingId:int}/cancel")]
+    public async Task<IActionResult> CancelBooking([FromRoute] int hotelId, [FromRoute] int bookingId)
+    {
+        var result = await bookingService.CancelBookingAsync(hotelId, bookingId);
+        return ToActionResult(result);
+    }
+
+    [HttpGet("admin")]
+    public async Task<ActionResult<PagedResult<GetBookingDto>>> GetBookingsAdmin([FromRoute] int hotelId, [FromQuery] PaginationParameters paginationParameters, [FromQuery] BookingFilterParameters filters)
+    {
+        var result = await bookingService.GetBookingsForHotelAsync(hotelId, paginationParameters, filters);
+        return ToActionResult(result);
+    }
+
+    [HttpPut("{booking:int}/admin/cancel")]
+    public async Task<IActionResult> AdminCancelBooking([FromRoute] int hotelId, [FromRoute] int bookingId)
+    {
+        var result = await bookingService.AdminCancelBookingAsync(hotelId, bookingId);
+        return ToActionResult(result);
+    }
+
+    [HttpPut("{booking:int}/admin/confirm")]
+    public async Task<IActionResult> AdminConfirmBooking([FromRoute] int hotelId, [FromRoute] int bookingId)
+    {
+        var result = await bookingService.AdminConfirmBookingAsync(hotelId, bookingId);
+        return ToActionResult(result);
+    }
+}
